@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jam WIB Realtime</title>
+  <meta name="theme-color" content="#0ea5a4"/>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--accent:#38bdf8}
+    html,body{height:100%;margin:0;font-family:Inter,-apple-system,system-ui,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#001219,#001827);color:#e6eef6}
+    .card{background:rgba(255,255,255,0.02);padding:28px;border-radius:16px;box-shadow:0 6px 30px rgba(2,6,23,0.6);min-width:320px;text-align:center}
+    .time{font-size:3.6rem;font-weight:700;letter-spacing:0.5px}
+    .date{color:var(--muted);margin-top:6px}
+    .tz{margin-top:12px;background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:999px;display:inline-block;font-weight:600}
+    .small{font-size:0.9rem;color:var(--muted)}
+    button{margin-top:14px;padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#052026;font-weight:700;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Jam WIB Realtime">
+    <div class="time" id="time">--:--:--</div>
+    <div class="date" id="date">Memuat tanggal…</div>
+    <div class="tz">WIB (UTC+7) — Asia/Jakarta</div>
+    <div class="small" id="sync">Sumber: lokal browser · memperbarui tiap detik</div>
+    <button id="installBtn" style="display:none">Pasang ke perangkat (Install)</button>
+  </div>
+
+  <script>
+    // Fungsi format menggunakan Intl dengan zona waktu Asia/Jakarta
+    const opts = {
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false, timeZone: 'Asia/Jakarta'
+    };
+    const dateOpts = {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      timeZone: 'Asia/Jakarta'
+    };
+
+    const timeEl = document.getElementById('time');
+    const dateEl = document.getElementById('date');
+    const syncEl = document.getElementById('sync');
+
+    function updateClock() {
+      const now = new Date();
+      try {
+        timeEl.textContent = new Intl.DateTimeFormat('id-ID', opts).format(now);
+        dateEl.textContent = new Intl.DateTimeFormat('id-ID', dateOpts).format(now);
+        const offset = -now.getTimezoneOffset() / 60;
+        syncEl.textContent = `Waktu dihitung oleh browser; offset lokal: UTC${offset >= 0 ? '+'+offset : offset}. WIB = UTC+7`;
+      } catch (e) {
+        const hh = String(now.getHours()).padStart(2,'0'), mm = String(now.getMinutes()).padStart(2,'0'), ss = String(now.getSeconds()).padStart(2,'0');
+        timeEl.textContent = `${hh}:${mm}:${ss}`;
+        dateEl.textContent = now.toDateString();
+      }
+    }
+
+    // Update tiap detik supaya presisi per detik
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // PWA: tampilkan tombol install jika tersedia (untuk nanti)
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
